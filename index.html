@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>项目需求及BUG管理系统</title>
+    <style>
+        /* 样式代码已精简，确保在金山文档中显示整洁 */
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Microsoft YaHei', sans-serif; }
+        body { background: #f5f7fa; padding: 20px; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .header { background: linear-gradient(135deg, #2c3e50 0%, #3498db 100%); color: white; padding: 20px; border-radius: 8px; margin-bottom: 20px; }
+        .header h1 { font-size: 1.8rem; }
+        .main-content { display: flex; gap: 20px; }
+        .left-panel, .right-panel { flex: 1; }
+        .form-container { background: white; border-radius: 8px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        .form-title { color: #2c3e50; margin-bottom: 15px; padding-bottom: 8px; border-bottom: 2px solid #3498db; font-size: 1.2rem; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; }
+        input, select, textarea { width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px; }
+        .btn { padding: 8px 16px; background: #3498db; color: white; border: none; border-radius: 4px; cursor: pointer; margin-right: 10px; }
+        .btn:hover { background: #2980b9; }
+        .task-list { max-height: 400px; overflow-y: auto; }
+        .task-item { background: #f8f9fa; border-left: 4px solid #3498db; padding: 12px; margin-bottom: 10px; border-radius: 4px; }
+        .task-item.bug { border-left-color: #e74c3c; }
+        .task-header { display: flex; justify-content: space-between; margin-bottom: 8px; }
+        .task-title { font-weight: bold; }
+        .task-type { font-size: 0.8rem; background: #e8f0fe; padding: 2px 8px; border-radius: 10px; }
+        .task-type.bug { background: #ffeaea; }
+        .task-actions { margin-top: 10px; }
+        .dev-container { margin-top: 15px; }
+        .dev-form { display: flex; gap: 10px; margin-bottom: 10px; }
+        .dev-item { display: inline-block; background: #e8f0fe; padding: 4px 10px; border-radius: 12px; margin: 0 5px 5px 0; font-size: 0.9rem; }
+        .dev-remove { background: none; border: none; color: #e74c3c; cursor: pointer; margin-left: 5px; }
+        .stats { display: flex; gap: 10px; margin: 15px 0; }
+        .stat-card { flex: 1; background: white; padding: 10px; text-align: center; border-radius: 6px; box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+        .tabs { display: flex; background: white; border-radius: 8px 8px 0 0; overflow: hidden; }
+        .tab { flex: 1; padding: 12px; text-align: center; background: #f8f9fa; cursor: pointer; border: none; }
+        .tab.active { background: white; border-bottom: 3px solid #3498db; }
+        .tab-content { background: white; padding: 15px; border-radius: 0 0 8px 8px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>项目需求及BUG管理系统</h1>
+            <p>任务跟踪与开发人员管理</p>
+        </div>
+        
+        <div class="main-content">
+            <div class="left-panel">
+                <div class="form-container">
+                    <h2 class="form-title">添加新任务</h2>
+                    <form id="taskForm">
+                        <div class="form-group">
+                            <label>任务标题 *</label>
+                            <input type="text" id="taskTitle" placeholder="请输入任务标题" required>
+                        </div>
+                        <div class="form-group">
+                            <label>任务类型 *</label>
+                            <select id="taskType" required>
+                                <option value="">请选择类型</option>
+                                <option value="requirement">功能需求</option>
+                                <option value="bug">Bug修复</option>
+                                <option value="enhancement">功能优化</option>
+                            </select>
+                        </div>
+                        <div style="display: flex; gap: 10px;">
+                            <div class="form-group" style="flex: 1;">
+                                <label>优先级 *</label>
+                                <select id="taskPriority" required>
+                                    <option value="">请选择优先级</option>
+                                    <option value="high">高</option>
+                                    <option value="medium">中</option>
+                                    <option value="low">低</option>
+                                </select>
+                            </div>
+                            <div class="form-group" style="flex: 1;">
+                                <label>状态 *</label>
+                                <select id="taskStatus" required>
+                                    <option value="">请选择状态</option>
+                                    <option value="todo">待处理</option>
+                                    <option value="in_progress">进行中</option>
+                                    <option value="done">已完成</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>详细描述 *</label>
+                            <textarea id="taskDescription" rows="4" required></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>分配开发人员</label>
+                            <select id="assignee">
+                                <option value="">请选择开发人员</option>
+                            </select>
+                        </div>
+                        <div>
+                            <button type="submit" class="btn">添加任务</button>
+                            <button type="button" class="btn" style="background: #95a5a6;" onclick="resetForm()">重置</button>
+                        </div>
+                    </form>
+                </div>
+                
+                <div class="form-container">
+                    <h2 class="form-title">开发人员管理</h2>
+                    <div class="dev-container">
+                        <div class="dev-form">
+                            <input type="text" id="devName" placeholder="请输入开发人员姓名" style="flex: 1;">
+                            <button type="button" class="btn" onclick="addDeveloper()">添加</button>
+                        </div>
+                        <div id="developerList"></div>
+                    </div>
+                </div>
+                
+                <div class="form-container">
+                    <h2 class="form-title">统计信息</h2>
+                    <div class="stats">
+                        <div class="stat-card"><div style="font-size: 1.5rem; color: #3498db;" id="totalTasks">0</div>总任务数</div>
+                        <div class="stat-card"><div style="font-size: 1.5rem; color: #f39c12;" id="openTasks">0</div>待处理</div>
+                        <div class="stat-card"><div style="font-size: 1.5rem; color: #e74c3c;" id="bugCount">0</div>Bug数量</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="right-panel">
+                <div class="tabs">
+                    <button class="tab active" onclick="switchTab('all')">全部任务</button>
+                    <button class="tab" onclick="switchTab('todo')">待处理</button>
+                    <button class="tab" onclick="switchTab('bug')">Bug列表</button>
+                    <button class="tab" onclick="switchTab('requirement')">功能需求</button>
+                </div>
+                <div class="tab-content">
+                    <div id="taskList" class="task-list"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 数据存储
+        let tasks = JSON.parse(localStorage.getItem('projectTasks')) || [];
+        let developers = JSON.parse(localStorage.getItem('projectDevelopers')) || [];
+        let currentTab = 'all';
+        let editingId = null;
+        
+        // 页面加载
+        document.addEventListener('DOMContentLoaded', function() {
+            renderDevelopers();
+            renderTasks();
+            updateStats();
+            
+            document.getElementById('taskForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                saveTask();
+            });
+            
+            document.getElementById('devName').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    addDeveloper();
+                }
+            });
+        });
+        
+        // 保存任务
+        function saveTask() {
+            const title = document.getElementById('taskTitle').value.trim();
+            const type = document.getElementById('taskType').value;
+            const priority = document.getElementById('taskPriority').value;
+            const status = document.getElementById('taskStatus').value;
+            const description = document.getElementById('taskDescription').value.trim();
+            const assignee = document.getElementById('assignee').value;
+            
+            if (!title || !type || !priority || !status || !description) {
+                alert('请填写所有必填字段！');
+                return;
+            }
+            
+            if (editingId) {
+                const index = tasks.findIndex(task => task.id === editingId);
+                if (index !== -1) {
+                    tasks[index] = { ...tasks[index], title, type, priority, status, description, assignee: assignee || '未分配' };
+                }
+                editingId = null;
+            } else {
+                const newTask = {
+                    id: tasks.length > 0 ? Math.max(...tasks.map(t => t.id)) + 1 : 1,
+                    title, type, priority, status, description,
+                    assignee: assignee || '未分配',
+                    createdAt: new Date().toLocaleDateString(),
+                    updatedAt: new Date().toLocaleDateString()
+                };
+                tasks.push(newTask);
+            }
+            
+            localStorage.setItem('projectTasks', JSON.stringify(tasks));
+            renderTasks();
+            updateStats();
+            resetForm();
+            alert(editingId ? '任务更新成功！' : '任务添加成功！');
+        }
+        
+        // 渲染任务列表
+        function renderTasks() {
+            const taskList = document.getElementById('taskList');
+            let filteredTasks = tasks;
+            
+            if (currentTab === 'todo') filteredTasks = tasks.filter(t => t.status === 'todo');
+            else if (currentTab === 'bug') filteredTasks = tasks.filter(t => t.type === 'bug');
+            else if (currentTab === 'requirement') filteredTasks = tasks.filter(t => t.type === 'requirement');
+            
+            if (filteredTasks.length === 0) {
+                taskList.innerHTML = '<div style="text-align: center; padding: 30px; color: #888;">暂无任务，点击左侧"添加任务"开始记录</div>';
+                return;
+            }
+            
+            taskList.innerHTML = filteredTasks.map(task => `
+                <div class="task-item ${task.type}" id="task-${task.id}">
+                    <div class="task-header">
+                        <div class="task-title">${task.title}</div>
+                        <div class="task-type ${task.type}">${task.type === 'bug' ? 'Bug修复' : task.type === 'requirement' ? '功能需求' : '功能优化'}</div>
+                    </div>
+                    <div style="color: #666; margin: 8px 0;">${task.description}</div>
+                    <div style="font-size: 0.85rem; color: #888; display: flex; justify-content: space-between;">
+                        <div>负责人: ${task.assignee} | 创建: ${task.createdAt}</div>
+                        <div>优先级: <span style="color: ${task.priority === 'high' ? '#e74c3c' : task.priority === 'medium' ? '#f39c12' : '#3498db'}; font-weight: bold;">
+                            ${task.priority === 'high' ? '高' : task.priority === 'medium' ? '中' : '低'}
+                        </span> | 状态: ${task.status === 'todo' ? '待处理' : task.status === 'in_progress' ? '进行中' : '已完成'}</div>
+                    </div>
+                    <div class="task-actions">
+                        <button onclick="editTask(${task.id})" style="background: #3498db; color: white; border: none; padding: 4px 8px; border-radius: 3px; cursor: pointer; font-size: 0.8rem; margin-right: 5px;">编辑</button>
+                        <button onclick="deleteTask(${task.id})" style="background: #e74c3c; color: white; border: none; padding: 4px 8px; border-radius: 3px; cursor: pointer; font-size: 0.8rem;">删除</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        // 编辑任务
+        function editTask(id) {
+            const task = tasks.find(t => t.id === id);
+            if (!task) return;
+            
+            editingId = id;
+            document.getElementById('taskTitle').value = task.title;
+            document.getElementById('taskType').value = task.type;
+            document.getElementById('taskPriority').value = task.priority;
+            document.getElementById('taskStatus').value = task.status;
+            document.getElementById('taskDescription').value = task.description;
+            document.getElementById('assignee').value = task.assignee || '';
+            
+            document.getElementById('taskForm').scrollIntoView({ behavior: 'smooth' });
+        }
+        
+        // 删除任务
+        function deleteTask(id) {
+            if (!confirm('确定要删除这个任务吗？')) return;
+            tasks = tasks.filter(task => task.id !== id);
+            localStorage.setItem('projectTasks', JSON.stringify(tasks));
+            renderTasks();
+            updateStats();
+        }
+        
+        // 切换标签
+        function switchTab(tab) {
+            currentTab = tab;
+            document.querySelectorAll('.tab').forEach(tabElement => {
+                tabElement.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            renderTasks();
+        }
+        
+        // 重置表单
+        function resetForm() {
+            document.getElementById('taskForm').reset();
+            editingId = null;
+        }
+        
+        // 更新统计
+        function updateStats() {
+            document.getElementById('totalTasks').textContent = tasks.length;
+            document.getElementById('openTasks').textContent = tasks.filter(task => task.status !== 'done').length;
+            document.getElementById('bugCount').textContent = tasks.filter(task => task.type === 'bug').length;
+        }
+        
+        // 添加开发人员
+        function addDeveloper() {
+            const nameInput = document.getElementById('devName');
+            const name = nameInput.value.trim();
+            
+            if (!name) { alert('请输入开发人员姓名！'); return; }
+            if (developers.includes(name)) { alert('该开发人员已存在！'); return; }
+            
+            developers.push(name);
+            localStorage.setItem('projectDevelopers', JSON.stringify(developers));
+            renderDevelopers();
+            nameInput.value = '';
+            nameInput.focus();
+        }
+        
+        // 删除开发人员
+        function removeDeveloper(name) {
+            if (!confirm(`确定要删除开发人员"${name}"吗？`)) return;
+            developers = developers.filter(dev => dev !== name);
+            localStorage.setItem('projectDevelopers', JSON.stringify(developers));
+            renderDevelopers();
+        }
+        
+        // 渲染开发人员
+        function renderDevelopers() {
+            const developerList = document.getElementById('developerList');
+            const assigneeSelect = document.getElementById('assignee');
+            
+            developerList.innerHTML = developers.map(dev => `
+                <div class="dev-item">
+                    ${dev}
+                    <button class="dev-remove" onclick="removeDeveloper('${dev}')">×</button>
+                </div>
+            `).join('');
+            
+            assigneeSelect.innerHTML = '<option value="">请选择开发人员</option>' + developers.map(dev => `<option value="${dev}">${dev}</option>`).join('');
+        }
+        
+        // 导出数据
+        function exportData() {
+            const data = { tasks, developers, exportDate: new Date().toLocaleString() };
+            const dataStr = JSON.stringify(data, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(dataBlob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `项目数据_${new Date().toLocaleDateString().replace(/\//g, '-')}.json`;
+            a.click();
+            
+            URL.revokeObjectURL(url);
+            alert('数据已导出！');
+        }
+    </script>
+</body>
+</html>
